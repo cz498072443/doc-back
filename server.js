@@ -1,7 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const mammoth = require('mammoth');
-const { PDFDocument } = require('pdf-lib');
+const pdfParse = require('pdf-parse');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
@@ -25,13 +25,9 @@ app.post('/upload', upload.array('files'), async (req, res) => {
                 const result = await mammoth.extractRawText({ path: filePath });
                 text = result.value;
             } else if (file.originalname.endsWith('.pdf')) {
-                const pdfBytes = fs.readFileSync(filePath);
-                const pdfDoc = await PDFDocument.load(pdfBytes);
-                for (let i = 0; i < pdfDoc.getPageCount(); i++) {
-                    const page = pdfDoc.getPage(i);
-                    const { text: pageText } = await page.getTextContent();
-                    text += pageText + '\n';
-                }
+                const dataBuffer = fs.readFileSync(filePath);
+                const data = await pdfParse(dataBuffer);
+                text = data.text;
             } else if (file.originalname.endsWith('.txt')) {
                 text = fs.readFileSync(filePath, 'utf-8');
             }
